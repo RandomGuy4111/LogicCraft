@@ -1,0 +1,2659 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>LogicCraft — Digital Sandbox &amp; Fault Lab</title>
+  <style>
+    :root {
+      --bg-obsidian: #090d12;
+      --bg-panel: #10161e;
+      --bg-surface: #161f2b;
+      --bg-hover: #1e2a3a;
+      --border: #243244;
+      --border-bright: #344963;
+      --text-main: #e2e8f0;
+      --text-muted: #8b9bb0;
+      --cyan: #22d3ee;
+      --cyan-dim: rgba(34, 211, 238, 0.14);
+      --green: #10b981;
+      --green-glow: rgba(16, 185, 129, 0.45);
+      --amber: #f59e0b;
+      --red: #ef4444;
+      --red-dim: rgba(239, 68, 68, 0.16);
+      --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      --font-mono: 'JetBrains Mono', 'Fira Code', 'Cascadia Code', Consolas, monospace;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: var(--bg-obsidian);
+      color: var(--text-main);
+      font-family: var(--font-sans);
+      -webkit-font-smoothing: antialiased;
+    }
+
+    button, select, input {
+      font-family: inherit;
+      color: inherit;
+    }
+
+    /* Scrollbars */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: var(--bg-obsidian);
+    }
+    ::-webkit-scrollbar-thumb {
+      background: var(--border);
+      border-radius: 3px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: var(--border-bright);
+    }
+
+    /* App Shell */
+    .app {
+      display: flex;
+      flex-direction: column;
+      width: 100vw;
+      height: 100vh;
+    }
+
+    /* Top Toolbar */
+    .toolbar {
+      height: 54px;
+      flex-shrink: 0;
+      background: var(--bg-panel);
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 14px;
+      gap: 12px;
+      z-index: 20;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+
+    .brand-icon {
+      width: 32px;
+      height: 32px;
+      border-radius: 8px;
+      background: linear-gradient(135deg, rgba(34,211,238,0.2), rgba(16,185,129,0.2));
+      border: 1px solid rgba(34,211,238,0.45);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .brand-title {
+      font-size: 14px;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+      color: #fff;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .brand-sub {
+      font-size: 10px;
+      font-family: var(--font-mono);
+      color: var(--text-muted);
+      white-space: nowrap;
+    }
+
+    .toolbar-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: nowrap;
+      overflow-x: auto;
+    }
+
+    .btn, .select {
+      height: 32px;
+      padding: 0 11px;
+      border-radius: 7px;
+      border: 1px solid var(--border);
+      background: var(--bg-surface);
+      color: var(--text-main);
+      font-size: 12px;
+      font-weight: 500;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      white-space: nowrap;
+      transition: background 0.15s, border-color 0.15s, transform 0.08s;
+    }
+
+    .btn:hover, .select:hover {
+      background: var(--bg-hover);
+      border-color: var(--border-bright);
+    }
+
+    .btn:active {
+      transform: scale(0.98);
+    }
+
+    .btn-cyan {
+      background: var(--cyan-dim);
+      border-color: rgba(34, 211, 238, 0.45);
+      color: var(--cyan);
+    }
+    .btn-cyan:hover {
+      background: rgba(34, 211, 238, 0.22);
+    }
+
+    .btn-amber {
+      background: rgba(245, 158, 11, 0.14);
+      border-color: rgba(245, 158, 11, 0.45);
+      color: var(--amber);
+    }
+    .btn-amber:hover {
+      background: rgba(245, 158, 11, 0.24);
+    }
+
+    .btn-red {
+      background: var(--red-dim);
+      border-color: rgba(239, 68, 68, 0.45);
+      color: #fca5a5;
+    }
+    .btn-red:hover {
+      background: rgba(239, 68, 68, 0.26);
+    }
+
+    .btn-green {
+      background: rgba(16, 185, 129, 0.14);
+      border-color: rgba(16, 185, 129, 0.45);
+      color: #6ee7b7;
+    }
+    .btn-green:hover {
+      background: rgba(16, 185, 129, 0.24);
+    }
+
+    /* 3-Pane Workbench */
+    .workbench {
+      flex: 1;
+      display: grid;
+      grid-template-columns: 205px 1fr 390px;
+      min-height: 0;
+      overflow: hidden;
+    }
+
+    /* Left Sidebar: Component Palette */
+    .palette {
+      background: var(--bg-panel);
+      border-right: 1px solid var(--border);
+      padding: 12px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .palette-section-title {
+      font-size: 10px;
+      font-family: var(--font-mono);
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--text-muted);
+      margin-bottom: 6px;
+      padding-left: 2px;
+    }
+
+    .palette-grid {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .palette-item {
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px 10px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      cursor: grab;
+      user-select: none;
+      transition: border-color 0.15s, background 0.15s;
+    }
+
+    .palette-item:hover {
+      background: var(--bg-hover);
+      border-color: rgba(34, 211, 238, 0.5);
+    }
+
+    .palette-item:active {
+      cursor: grabbing;
+    }
+
+    .palette-item-left {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .palette-badge {
+      font-size: 10px;
+      font-family: var(--font-mono);
+      font-weight: 700;
+      padding: 2px 6px;
+      border-radius: 4px;
+      background: var(--bg-obsidian);
+      border: 1px solid var(--border);
+      color: var(--cyan);
+      min-width: 44px;
+      text-align: center;
+    }
+
+    .palette-badge.io-in {
+      color: var(--green);
+      border-color: rgba(16,185,129,0.4);
+    }
+    .palette-badge.io-out {
+      color: var(--amber);
+      border-color: rgba(245,158,11,0.4);
+    }
+
+    .palette-label {
+      font-size: 12px;
+      color: var(--text-main);
+    }
+
+    .palette-hint {
+      font-size: 10px;
+      color: var(--text-muted);
+      font-family: var(--font-mono);
+    }
+
+    .palette-tip {
+      margin-top: auto;
+      padding: 10px;
+      border-radius: 8px;
+      background: rgba(34, 211, 238, 0.06);
+      border: 1px dashed rgba(34, 211, 238, 0.3);
+      font-size: 11px;
+      line-height: 1.45;
+      color: var(--text-muted);
+    }
+    .palette-tip strong {
+      color: var(--cyan);
+    }
+
+    /* Center Canvas */
+    .canvas-wrap {
+      position: relative;
+      background-color: #080c11;
+      background-image: radial-gradient(#1f2d3f 1.2px, transparent 1.2px);
+      background-size: 20px 20px;
+      overflow: hidden;
+      min-width: 0;
+      min-height: 0;
+      cursor: grab;
+    }
+
+    .canvas-wrap.panning {
+      cursor: grabbing;
+    }
+
+    /* Pan/Zoom World Container */
+    .canvas-viewport {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 1px;
+      height: 1px;
+      transform-origin: 0 0;
+      will-change: transform;
+    }
+
+    #wireSvg {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 1px;
+      height: 1px;
+      overflow: visible;
+      pointer-events: none;
+      z-index: 2;
+    }
+
+    #wireSvg path.wire-hit {
+      pointer-events: stroke;
+      cursor: pointer;
+    }
+
+    #nodesLayer {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 1px;
+      height: 1px;
+      z-index: 3;
+      pointer-events: none;
+    }
+
+    .wire-dimmed {
+      opacity: 0.22;
+      transition: opacity 0.15s ease;
+    }
+
+    .wire-emphasis {
+      filter: drop-shadow(0 0 6px currentColor);
+    }
+
+    .canvas-hud {
+      position: absolute;
+      bottom: 12px;
+      left: 12px;
+      z-index: 10;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      background: rgba(16, 22, 30, 0.9);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 6px 10px;
+      font-size: 11px;
+      font-family: var(--font-mono);
+      color: var(--text-muted);
+      backdrop-filter: blur(6px);
+      pointer-events: none;
+    }
+
+    .hud-dot {
+      display: inline-block;
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      margin-right: 4px;
+    }
+
+    /* Floating Zoom Controls (Bottom-Right of Canvas) */
+    .canvas-zoom-controls {
+      position: absolute;
+      bottom: 12px;
+      right: 12px;
+      z-index: 12;
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      background: rgba(16, 22, 30, 0.92);
+      border: 1px solid var(--border-bright);
+      border-radius: 8px;
+      padding: 4px 6px;
+      backdrop-filter: blur(6px);
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.45);
+    }
+
+    .canvas-zoom-controls button {
+      height: 26px;
+      min-width: 26px;
+      padding: 0 7px;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      background: var(--bg-surface);
+      color: var(--text-main);
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.15s, border-color 0.15s;
+    }
+
+    .canvas-zoom-controls button:hover {
+      background: var(--bg-hover);
+      border-color: var(--cyan);
+      color: var(--cyan);
+    }
+
+    #canvasZoomVal {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--cyan);
+      min-width: 40px;
+      text-align: center;
+    }
+
+    /* Floating Zoom Box in Left Sidebar */
+    .zoom-box {
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .zoom-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-family: var(--font-mono);
+      font-size: 11px;
+    }
+    .zoom-val {
+      color: var(--cyan);
+      font-weight: 700;
+    }
+    .zoom-btns {
+      display: grid;
+      grid-template-columns: 1fr 1fr 1.6fr;
+      gap: 4px;
+    }
+    .zoom-btns .btn {
+      height: 26px;
+      padding: 0 6px;
+      font-size: 11px;
+      justify-content: center;
+    }
+
+    /* Floating Gate Inspector Pill */
+    .gate-pill {
+      position: absolute;
+      top: -34px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: #10161e;
+      border: 1px solid rgba(34, 211, 238, 0.55);
+      border-radius: 999px;
+      padding: 2px 6px;
+      display: flex;
+      align-items: center;
+      gap: 3px;
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.6);
+      z-index: 25;
+      pointer-events: auto;
+      white-space: nowrap;
+    }
+    .gate-pill-label {
+      font-size: 9px;
+      font-family: var(--font-mono);
+      color: var(--text-muted);
+      padding: 0 3px;
+    }
+    .gate-pill button {
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--text-main);
+      font-family: var(--font-mono);
+      font-size: 10px;
+      font-weight: 700;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .gate-pill button:hover {
+      background: var(--bg-hover);
+      color: #fff;
+    }
+    .gate-pill button.active {
+      background: var(--cyan);
+      color: #06131a;
+    }
+
+    /* Circuit Nodes */
+    .node {
+      position: absolute;
+      pointer-events: auto;
+      background: var(--bg-panel);
+      border: 1.5px solid var(--border-bright);
+      border-radius: 10px;
+      min-width: 112px;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+      user-select: none;
+      cursor: move;
+      transition: border-color 0.15s, box-shadow 0.15s;
+    }
+
+    .node.gate-node {
+      background: transparent;
+      border: none;
+      box-shadow: none;
+      min-width: 0;
+    }
+
+    .node.gate-node:hover .gate-svg-shell {
+      filter: drop-shadow(0 0 8px rgba(34, 211, 238, 0.45));
+    }
+
+    .node.gate-node.selected .gate-svg-shell {
+      filter: drop-shadow(0 0 10px rgba(34, 211, 238, 0.8));
+    }
+
+    .node.gate-node.faulted .gate-svg-shell {
+      filter: drop-shadow(0 0 10px rgba(239, 68, 68, 0.75));
+    }
+
+    .gate-label-tag {
+      position: absolute;
+      bottom: -16px;
+      left: 50%;
+      transform: translateX(-50%);
+      font-size: 9px;
+      font-family: var(--font-mono);
+      color: #94a3b8;
+      background: rgba(9, 13, 18, 0.82);
+      padding: 1px 5px;
+      border-radius: 4px;
+      white-space: nowrap;
+      pointer-events: none;
+    }
+
+    .node:hover {
+      border-color: var(--cyan);
+    }
+
+    .node.selected {
+      border-color: var(--cyan);
+      box-shadow: 0 0 0 2px rgba(34, 211, 238, 0.3), 0 8px 24px rgba(0,0,0,0.5);
+    }
+    .node.gate-node.selected,
+    .node.gate-node:hover {
+      box-shadow: none;
+      border: none;
+    }
+
+    #wireSvg {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 2;
+    }
+
+    #wireSvg path.wire-hit {
+      pointer-events: stroke;
+      cursor: pointer;
+    }
+
+    #nodesLayer {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 3;
+      pointer-events: none;
+    }
+
+    .canvas-hud {
+      position: absolute;
+      bottom: 12px;
+      left: 12px;
+      z-index: 10;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      background: rgba(16, 22, 30, 0.9);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 6px 10px;
+      font-size: 11px;
+      font-family: var(--font-mono);
+      color: var(--text-muted);
+      backdrop-filter: blur(6px);
+      pointer-events: none;
+    }
+
+    .hud-dot {
+      display: inline-block;
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      margin-right: 4px;
+    }
+
+    /* Circuit Nodes */
+    .node {
+      position: absolute;
+      pointer-events: auto;
+      background: var(--bg-panel);
+      border: 1.5px solid var(--border-bright);
+      border-radius: 10px;
+      min-width: 112px;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+      user-select: none;
+      cursor: move;
+      transition: border-color 0.15s, box-shadow 0.15s;
+    }
+
+    .node:hover {
+      border-color: var(--cyan);
+    }
+
+    .node.selected {
+      border-color: var(--cyan);
+      box-shadow: 0 0 0 2px rgba(34, 211, 238, 0.3), 0 8px 24px rgba(0,0,0,0.5);
+    }
+
+    .node.faulted {
+      border-color: var(--red);
+      box-shadow: 0 0 12px rgba(239, 68, 68, 0.35);
+    }
+
+    .node.faulted-hidden {
+      border-color: var(--border-bright);
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+    }
+
+    .node-header {
+      padding: 5px 8px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      background: rgba(255,255,255,0.02);
+      border-radius: 9px 9px 0 0;
+    }
+
+    .node-type {
+      font-size: 9px;
+      font-family: var(--font-mono);
+      font-weight: 700;
+      color: var(--cyan);
+      text-transform: uppercase;
+    }
+
+    .node-label {
+      font-size: 11px;
+      font-family: var(--font-mono);
+      font-weight: 600;
+      color: #fff;
+      max-width: 72px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .node-body {
+      padding: 10px 12px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 44px;
+      position: relative;
+    }
+
+    .node-fault-badge {
+      position: absolute;
+      top: -10px;
+      right: -6px;
+      background: var(--red);
+      color: #fff;
+      font-size: 9px;
+      font-family: var(--font-mono);
+      font-weight: 700;
+      padding: 2px 5px;
+      border-radius: 4px;
+      box-shadow: 0 2px 8px rgba(239,68,68,0.5);
+      pointer-events: none;
+    }
+
+    .io-toggle {
+      width: 44px;
+      height: 26px;
+      border-radius: 6px;
+      border: 1px solid var(--border-bright);
+      background: #1b2430;
+      color: var(--text-muted);
+      font-family: var(--font-mono);
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: all 0.15s;
+    }
+
+    .io-toggle.high {
+      background: rgba(16, 185, 129, 0.22);
+      border-color: var(--green);
+      color: #34d399;
+      box-shadow: 0 0 12px rgba(16, 185, 129, 0.35);
+    }
+
+    .led-indicator {
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      border: 2px solid #334155;
+      background: #111827;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: var(--font-mono);
+      font-size: 12px;
+      font-weight: 700;
+      color: #64748b;
+      transition: all 0.15s;
+    }
+
+    .led-indicator.high {
+      background: radial-gradient(circle, #34d399 20%, #059669 100%);
+      border-color: #a7f3d0;
+      color: #022c22;
+      box-shadow: 0 0 16px rgba(16, 185, 129, 0.7);
+    }
+
+    /* Pins */
+    .pin {
+      position: absolute;
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      background: #0f172a;
+      border: 2px solid var(--border-bright);
+      cursor: crosshair;
+      z-index: 5;
+      transform: translate(-50%, -50%);
+      transition: transform 0.12s, border-color 0.12s, background 0.12s;
+    }
+
+    .pin:hover, .pin.active-pin {
+      transform: translate(-50%, -50%) scale(1.28);
+      border-color: var(--cyan);
+      background: var(--cyan);
+    }
+
+    .pin.in-pin {
+      left: 0;
+    }
+
+    .pin.out-pin {
+      left: 100%;
+    }
+
+    .pin.pin-high {
+      border-color: var(--green);
+      background: #064e3b;
+    }
+
+    /* Right Sidebar: Analytics & Code Panel */
+    .analytics {
+      background: var(--bg-panel);
+      border-left: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      min-height: 0;
+      overflow: hidden;
+    }
+
+    .tabs {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      border-bottom: 1px solid var(--border);
+      background: var(--bg-obsidian);
+      flex-shrink: 0;
+    }
+
+    .tab-btn {
+      padding: 10px 4px;
+      border: none;
+      background: transparent;
+      color: var(--text-muted);
+      font-size: 11px;
+      font-weight: 600;
+      cursor: pointer;
+      border-bottom: 2px solid transparent;
+      transition: color 0.15s, border-color 0.15s, background 0.15s;
+    }
+
+    .tab-btn:hover {
+      color: var(--text-main);
+      background: rgba(255,255,255,0.03);
+    }
+
+    .tab-btn.active {
+      color: var(--cyan);
+      border-bottom-color: var(--cyan);
+      background: var(--bg-panel);
+    }
+
+    .tab-content {
+      flex: 1;
+      overflow-y: auto;
+      padding: 14px;
+      display: none;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .tab-content.active {
+      display: flex;
+    }
+
+    /* Cards & Stats */
+    .stat-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+    }
+
+    .stat-card {
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 9px 10px;
+    }
+
+    .stat-label {
+      font-size: 9px;
+      font-family: var(--font-mono);
+      text-transform: uppercase;
+      color: var(--text-muted);
+    }
+
+    .stat-value {
+      font-size: 16px;
+      font-family: var(--font-mono);
+      font-weight: 700;
+      color: #fff;
+      margin-top: 2px;
+    }
+
+    .stat-value.green { color: var(--green); }
+    .stat-value.red { color: var(--red); }
+    .stat-value.amber { color: var(--amber); }
+    .stat-value.cyan { color: var(--cyan); }
+
+    .panel-box {
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      padding: 11px;
+    }
+
+    .panel-box-title {
+      font-size: 11px;
+      font-weight: 600;
+      color: #fff;
+      margin-bottom: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    /* Truth Table */
+    .table-wrap {
+      overflow-x: auto;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      max-height: 360px;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      text-align: center;
+    }
+
+    th {
+      background: var(--bg-obsidian);
+      color: var(--text-muted);
+      padding: 7px 6px;
+      border-bottom: 1px solid var(--border);
+      position: sticky;
+      top: 0;
+      z-index: 1;
+      font-weight: 600;
+    }
+
+    td {
+      padding: 5px 6px;
+      border-bottom: 1px solid rgba(36, 50, 68, 0.55);
+      color: var(--text-main);
+    }
+
+    tr.row-mismatch {
+      background: rgba(239, 68, 68, 0.14);
+    }
+
+    tr.row-current {
+      outline: 1px solid rgba(34, 211, 238, 0.65);
+      background: rgba(34, 211, 238, 0.08);
+    }
+
+    /* Code Block */
+    .vhdl-code {
+      background: #070a0f;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 12px;
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      line-height: 1.55;
+      color: #cbd5e1;
+      overflow-x: auto;
+      white-space: pre;
+      max-height: 440px;
+    }
+
+    /* Waveform */
+    #waveCanvas {
+      width: 100%;
+      height: 270px;
+      display: block;
+      background: #070a0f;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+    }
+
+    /* Context Menu / Modal */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.62);
+      z-index: 100;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .modal {
+      background: var(--bg-panel);
+      border: 1px solid var(--border-bright);
+      border-radius: 12px;
+      width: 100%;
+      max-width: 360px;
+      padding: 18px;
+      box-shadow: 0 24px 60px rgba(0,0,0,0.65);
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .modal h3 {
+      font-size: 14px;
+      color: #fff;
+    }
+
+    .field label {
+      display: block;
+      font-size: 10px;
+      font-family: var(--font-mono);
+      text-transform: uppercase;
+      color: var(--text-muted);
+      margin-bottom: 5px;
+    }
+
+    .field input, .field select {
+      width: 100%;
+      height: 34px;
+      padding: 0 10px;
+      border-radius: 7px;
+      border: 1px solid var(--border);
+      background: var(--bg-surface);
+      font-family: var(--font-mono);
+      font-size: 12px;
+      color: #fff;
+    }
+
+    .modal-actions {
+      display: flex;
+      justify-content: flex-end;
+      gap: 8px;
+      margin-top: 4px;
+    }
+
+    /* Toast */
+    .toast {
+      position: fixed;
+      bottom: 16px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: var(--bg-surface);
+      border: 1px solid rgba(34,211,238,0.45);
+      color: #fff;
+      font-family: var(--font-mono);
+      font-size: 12px;
+      padding: 9px 16px;
+      border-radius: 8px;
+      box-shadow: 0 10px 28px rgba(0,0,0,0.5);
+      z-index: 200;
+      display: none;
+    }
+    .toast.show {
+      display: block;
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <!-- 1. TOP TOOLBAR -->
+    <header class="toolbar">
+      <div class="brand">
+        <div class="brand-icon">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#22d3ee" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="4" y="4" width="16" height="16" rx="3"/>
+            <path d="M9 9h6v6H9z"/>
+            <path d="M9 1v3M15 1v3M9 20v3M15 20v3M20 9h3M20 14h3M1 9h3M1 14h3"/>
+          </svg>
+        </div>
+        <div>
+          <div class="brand-title">LogicCraft — Digital Sandbox &amp; Fault Lab</div>
+          <div class="brand-sub">Interactive EDA Canvas &bull; Deterministic Simulator &bull; Real-Time VHDL</div>
+        </div>
+      </div>
+
+      <div class="toolbar-actions">
+        <select id="presetSelect" class="select" aria-label="Load Example Preset">
+          <option value="">Load Preset...</option>
+          <option value="full_adder">Full Adder (IEEE Gates)</option>
+          <option value="sop_hazard">SOP Hazard Demo (A·B + B'·C)</option>
+          <option value="parity_4">4-Input Parity Checker</option>
+        </select>
+        <button id="btnDeleteSelected" class="btn" title="Delete selected node or wire (Del/Backspace)">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6"/></svg>
+          Delete Selected
+        </button>
+        <button id="btnClearCanvas" class="btn btn-red">Clear Canvas</button>
+        <button id="btnMysteryToggle" class="btn btn-amber">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 9v4M12 17h.01M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"/></svg>
+          Mystery Fault Mode
+        </button>
+      </div>
+    </header>
+
+    <!-- 3-PANE WORKBENCH -->
+    <div class="workbench">
+      <!-- 2. LEFT SIDEBAR: COMPONENT PALETTE -->
+      <aside class="palette">
+        <div>
+          <div class="palette-section-title">Inputs &amp; Outputs</div>
+          <div class="palette-grid" id="paletteIO"></div>
+        </div>
+        <div>
+          <div class="palette-section-title">Logic Gates (All 7)</div>
+          <div class="palette-grid" id="paletteGates"></div>
+        </div>
+        <div class="zoom-box">
+          <div class="zoom-row">
+            <span style="color:var(--text-muted)">VIEWPORT ZOOM</span>
+            <span id="zoomIndicator" class="zoom-val">100%</span>
+          </div>
+          <div class="zoom-btns">
+            <button id="btnZoomOut" class="btn" title="Zoom Out">&minus;</button>
+            <button id="btnZoomIn" class="btn" title="Zoom In">+</button>
+            <button id="btnResetView" class="btn btn-cyan" title="Reset Zoom &amp; Pan">Reset</button>
+          </div>
+        </div>
+        <div class="palette-tip">
+          <strong>Quick Controls:</strong><br/>
+          &bull; <strong>Scroll</strong> to zoom at cursor.<br/>
+          &bull; <strong>Drag empty canvas</strong> or middle-click to pan.<br/>
+          &bull; Click an <strong>output pin (right)</strong> then an <strong>input pin (left)</strong> to wire.<br/>
+          &bull; Select a gate to change <strong>2&ndash;5 inputs</strong>.<br/>
+          &bull; <strong>Double-click</strong> any node/wire to inject a fault.
+        </div>
+      </aside>
+
+      <!-- 3. CENTER CANVAS -->
+      <main id="canvasWrap" class="canvas-wrap">
+        <div id="canvasViewport" class="canvas-viewport">
+          <svg id="wireSvg"></svg>
+          <div id="nodesLayer"></div>
+        </div>
+        <div class="canvas-hud">
+          <span><span class="hud-dot" style="background:var(--green)"></span>Logic 1</span>
+          <span><span class="hud-dot" style="background:#475569"></span>Logic 0</span>
+          <span><span class="hud-dot" style="background:var(--red)"></span>Fault Active</span>
+          <span id="hudStatus" style="color:var(--cyan)">Ready</span>
+        </div>
+        <div class="canvas-zoom-controls" aria-label="Canvas Zoom Controls">
+          <button id="canvasZoomOut" title="Zoom Out">&minus;</button>
+          <span id="canvasZoomVal">100%</span>
+          <button id="canvasZoomIn" title="Zoom In">+</button>
+          <button id="canvasZoomReset" title="Reset Zoom &amp; Pan (100%)">Reset</button>
+        </div>
+      </main>
+
+      <!-- 4. RIGHT SIDEBAR: ANALYTICS & CODE PANEL -->
+      <aside class="analytics">
+        <div class="tabs">
+          <button class="tab-btn active" data-tab="tabAnalytics">Analytics</button>
+          <button class="tab-btn" data-tab="tabWaveform">Waveform</button>
+          <button class="tab-btn" data-tab="tabVhdl">VHDL Code</button>
+          <button class="tab-btn" data-tab="tabFaultLab">AI Fault Lab</button>
+        </div>
+
+        <!-- TAB 1: Live Analytics & Truth Table -->
+        <div id="tabAnalytics" class="tab-content active">
+          <div class="stat-grid">
+            <div class="stat-card">
+              <div class="stat-label">Gates</div>
+              <div id="statGates" class="stat-value cyan">0</div>
+            </div>
+            <div class="stat-card">
+              <div class="stat-label">Max Depth</div>
+              <div id="statDepth" class="stat-value">0</div>
+            </div>
+            <div class="stat-card">
+              <div class="stat-label">Active Faults</div>
+              <div id="statFaults" class="stat-value green">0</div>
+            </div>
+          </div>
+
+          <div class="panel-box">
+            <div class="panel-box-title">
+              <span>Golden vs. Faulty Truth Table</span>
+              <span id="ttMeta" style="font-size:10px;font-family:var(--font-mono);color:var(--text-muted)">0 rows</span>
+            </div>
+            <div class="table-wrap">
+              <table>
+                <thead id="ttHead"></thead>
+                <tbody id="ttBody"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <div id="faultSummaryBox" class="panel-box" style="font-size:11px;font-family:var(--font-mono);color:var(--text-muted);line-height:1.5;">
+            No faults injected. Double-click any gate to inject Stuck-at-0, Stuck-at-1, Inverted Output, or Extra Delay.
+          </div>
+
+          <!-- Selected Node Properties Inspector -->
+          <div id="selectedInspector" class="panel-box" style="display:none;flex-direction:column;gap:8px;">
+            <div class="panel-box-title">
+              <span>Selected Gate Properties</span>
+              <span id="inspTypeBadge" style="font-size:10px;font-family:var(--font-mono);color:var(--cyan)">AND</span>
+            </div>
+            <div class="field">
+              <label>Signal / Label</label>
+              <input id="inspLabel" type="text" maxlength="16" />
+            </div>
+            <div id="inspInputsRow" class="field" style="display:none;">
+              <label>Input Count (2&ndash;5)</label>
+              <div id="inspInputsBtns" style="display:grid;grid-template-columns:repeat(4,1fr);gap:5px;">
+                <button class="btn" data-ic="2" style="height:28px;justify-content:center;">2</button>
+                <button class="btn" data-ic="3" style="height:28px;justify-content:center;">3</button>
+                <button class="btn" data-ic="4" style="height:28px;justify-content:center;">4</button>
+                <button class="btn" data-ic="5" style="height:28px;justify-content:center;">5</button>
+              </div>
+            </div>
+            <div class="field">
+              <label>Fault Status</label>
+              <select id="inspFault">
+                <option value="none">None (Golden Reference)</option>
+                <option value="sa0">Stuck-at-0 (SA0)</option>
+                <option value="sa1">Stuck-at-1 (SA1)</option>
+                <option value="inv">Inverted Output</option>
+                <option value="delay">Extra Delay (Hazard Glitch)</option>
+              </select>
+            </div>
+          </div>
+        </div>
+
+        <!-- TAB 2: Waveform Logic Analyzer -->
+        <div id="tabWaveform" class="tab-content">
+          <div class="panel-box" style="display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 11px;">
+            <span style="font-size:11px;font-weight:600;color:#fff;">Dual-Trace Logic Analyzer</span>
+            <label style="display:flex;align-items:center;gap:6px;font-size:11px;font-family:var(--font-mono);color:var(--text-muted);cursor:pointer;">
+              <input id="chkHazardPulse" type="checkbox" checked style="accent-color:var(--amber);" />
+              Show Hazard Glitch
+            </label>
+          </div>
+          <canvas id="waveCanvas"></canvas>
+          <div style="font-size:10px;font-family:var(--font-mono);color:var(--text-muted);display:flex;justify-content:space-between;">
+            <span style="color:var(--cyan)">&#9644; Golden Trace</span>
+            <span style="color:var(--red)">&#9644; Faulty Trace (Dashed)</span>
+          </div>
+        </div>
+
+        <!-- TAB 3: VHDL Code -->
+        <div id="tabVhdl" class="tab-content">
+          <div style="display:flex;gap:8px;">
+            <button id="btnCopyVhdl" class="btn btn-cyan" style="flex:1;justify-content:center;">Copy VHDL</button>
+            <button id="btnDownloadVhdl" class="btn btn-green" style="flex:1;justify-content:center;">Download .vhd</button>
+          </div>
+          <pre id="vhdlOutput" class="vhdl-code"></pre>
+        </div>
+
+        <!-- TAB 4: AI Fault Lab -->
+        <div id="tabFaultLab" class="tab-content">
+          <div class="panel-box">
+            <div class="panel-box-title">
+              <span>Mystery Fault Challenge</span>
+              <button id="btnInjectMystery" class="btn btn-amber" style="height:26px;font-size:11px;padding:0 9px;">Inject Random Fault</button>
+            </div>
+            <p id="mysteryBrief" style="font-size:12px;color:var(--text-muted);line-height:1.5;">
+              Click <strong>Inject Random Fault</strong> to hide a realistic defect inside your current circuit. Inspect the truth table and waveform to diagnose the faulty node and fault type!
+            </p>
+          </div>
+
+          <div class="panel-box" style="display:flex;flex-direction:column;gap:9px;">
+            <div class="field">
+              <label>Suspected Node</label>
+              <select id="diagNode"></select>
+            </div>
+            <div class="field">
+              <label>Suspected Fault Type</label>
+              <select id="diagType">
+                <option value="sa0">Stuck-at-0 (SA0)</option>
+                <option value="sa1">Stuck-at-1 (SA1)</option>
+                <option value="inv">Inverted Output</option>
+                <option value="delay">Extra Delay / Hazard</option>
+              </select>
+            </div>
+            <div style="display:flex;gap:8px;">
+              <button id="btnCheckDiag" class="btn btn-green" style="flex:1;justify-content:center;">Verify Diagnosis</button>
+              <button id="btnRevealMystery" class="btn" style="justify-content:center;">Reveal</button>
+            </div>
+            <div id="diagResult" style="display:none;padding:9px;border-radius:7px;font-size:11px;font-family:var(--font-mono);line-height:1.45;"></div>
+          </div>
+
+          <div id="aiExplanationBox" class="panel-box" style="display:none;">
+            <div class="panel-box-title" style="color:var(--cyan);">Hardware Post-Mortem</div>
+            <p id="aiExplanationText" style="font-size:11.5px;color:var(--text-main);line-height:1.5;"></p>
+          </div>
+        </div>
+      </aside>
+    </div>
+  </div>
+
+  <!-- NODE EDIT / FAULT INJECTION MODAL -->
+  <div id="nodeModal" class="modal-backdrop">
+    <div class="modal">
+      <h3>Edit Node &amp; Fault Injection</h3>
+      <div class="field">
+        <label>Node Label (VHDL signal/port name)</label>
+        <input id="modalLabel" type="text" maxlength="16" />
+      </div>
+      <div class="field" id="modalInputsField" style="display:none;">
+        <label>Number of Inputs (2&ndash;5)</label>
+        <select id="modalInputs">
+          <option value="2">2 Inputs</option>
+          <option value="3">3 Inputs</option>
+          <option value="4">4 Inputs</option>
+          <option value="5">5 Inputs</option>
+        </select>
+      </div>
+      <div class="field">
+        <label>Injected Fault</label>
+        <select id="modalFault">
+          <option value="none">None (Golden Reference)</option>
+          <option value="sa0">Stuck-at-0 (SA0)</option>
+          <option value="sa1">Stuck-at-1 (SA1)</option>
+          <option value="inv">Inverted Output</option>
+          <option value="delay">Extra Delay (Hazard Glitch)</option>
+        </select>
+      </div>
+      <div class="modal-actions">
+        <button id="modalDelete" class="btn btn-red" style="margin-right:auto;">Delete</button>
+        <button id="modalCancel" class="btn">Cancel</button>
+        <button id="modalSave" class="btn btn-cyan">Save</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast"></div>
+
+  <script>
+    (() => {
+      // =====================================================================
+      //  COMPONENT DEFINITIONS & STATE
+      // =====================================================================
+      const COMPONENT_DEFS = {
+        INPUT:  { cat: 'io',    label: 'INPUT Switch', badge: 'IN',   inCount: 0, outCount: 1, cls: 'io-in' },
+        CLOCK:  { cat: 'io',    label: 'CLOCK Pulse',  badge: 'CLK',  inCount: 0, outCount: 1, cls: 'io-in' },
+        OUTPUT: { cat: 'io',    label: 'OUTPUT LED',   badge: 'OUT',  inCount: 1, outCount: 0, cls: 'io-out' },
+        NOT:    { cat: 'gates', label: 'NOT Gate',     badge: 'NOT',  inCount: 1, outCount: 1, vhdlOp: 'not' },
+        AND:    { cat: 'gates', label: 'AND Gate',     badge: 'AND',  inCount: 2, outCount: 1, vhdlOp: 'and' },
+        OR:     { cat: 'gates', label: 'OR Gate',      badge: 'OR',   inCount: 2, outCount: 1, vhdlOp: 'or' },
+        NAND:   { cat: 'gates', label: 'NAND Gate',    badge: 'NAND', inCount: 2, outCount: 1, vhdlOp: 'nand' },
+        NOR:    { cat: 'gates', label: 'NOR Gate',     badge: 'NOR',  inCount: 2, outCount: 1, vhdlOp: 'nor' },
+        XOR:    { cat: 'gates', label: 'XOR Gate',     badge: 'XOR',  inCount: 2, outCount: 1, vhdlOp: 'xor' },
+        XNOR:   { cat: 'gates', label: 'XNOR Gate',    badge: 'XNOR', inCount: 2, outCount: 1, vhdlOp: 'xnor' },
+      };
+
+      const FAULT_LABELS = {
+        none: 'None',
+        sa0: 'SA0',
+        sa1: 'SA1',
+        inv: 'INV',
+        delay: 'DLY'
+      };
+
+      let state = {
+        nextId: 1,
+        nodes: [],
+        wires: [],
+        selectedNodeId: null,
+        selectedWireId: null,
+        hoveredWireId: null,
+        hoveredNodeId: null,
+        wiringFrom: null, // { nodeId }
+        mysteryMode: false,
+        mysteryFault: null, // { nodeId, type }
+        revealed: false,
+        modalNodeId: null,
+        clockTimer: null,
+        lastWaveRows: [],
+        // Pan & Zoom state
+        zoom: 1,
+        panX: 40,
+        panY: 40,
+        spaceDown: false,
+      };
+
+      // Subtle distinct hue palette for wire net differentiation when idle/active
+      const NET_HUES_LOW  = ['#4c6a8a', '#635c8a', '#7c6555', '#3e7370', '#7a576d', '#736d4b', '#555d87', '#4a7059'];
+      const NET_HUES_HIGH = ['#10b981', '#22d3ee', '#34d399', '#a3e635', '#f59e0b', '#38bdf8', '#c084fc', '#2dd4bf'];
+
+      // DOM refs
+      const canvasWrap = document.getElementById('canvasWrap');
+      const canvasViewport = document.getElementById('canvasViewport');
+      const wireSvg = document.getElementById('wireSvg');
+      const nodesLayer = document.getElementById('nodesLayer');
+      const hudStatus = document.getElementById('hudStatus');
+      const zoomIndicator = document.getElementById('zoomIndicator');
+      const canvasZoomVal = document.getElementById('canvasZoomVal');
+      const toastEl = document.getElementById('toast');
+
+      function applyViewportTransform() {
+        canvasViewport.style.transform = `translate(${state.panX}px, ${state.panY}px) scale(${state.zoom})`;
+        const gridSize = 20 * state.zoom;
+        canvasWrap.style.backgroundSize = `${gridSize}px ${gridSize}px`;
+        canvasWrap.style.backgroundPosition = `${state.panX}px ${state.panY}px`;
+        const pct = Math.round(state.zoom * 100) + '%';
+        if (zoomIndicator) zoomIndicator.textContent = pct;
+        if (canvasZoomVal) canvasZoomVal.textContent = pct;
+      }
+
+      function screenToWorld(clientX, clientY) {
+        const rect = canvasWrap.getBoundingClientRect();
+        return {
+          x: (clientX - rect.left - state.panX) / state.zoom,
+          y: (clientY - rect.top - state.panY) / state.zoom
+        };
+      }
+
+      function zoomAt(factor, clientX, clientY) {
+        const rect = canvasWrap.getBoundingClientRect();
+        const cx = clientX !== undefined ? clientX - rect.left : rect.width / 2;
+        const cy = clientY !== undefined ? clientY - rect.top : rect.height / 2;
+        const oldZoom = state.zoom;
+        const newZoom = Math.min(2.5, Math.max(0.35, oldZoom * factor));
+        if (Math.abs(newZoom - oldZoom) < 0.0001) return;
+        const worldX = (cx - state.panX) / oldZoom;
+        const worldY = (cy - state.panY) / oldZoom;
+        state.zoom = newZoom;
+        state.panX = cx - worldX * newZoom;
+        state.panY = cy - worldY * newZoom;
+        applyViewportTransform();
+      }
+
+      function snap(v) {
+        return Math.round(v / 20) * 20;
+      }
+
+      function sanitizeVhdlName(name, fallback) {
+        let s = (name || fallback).replace(/[^a-zA-Z0-9_]/g, '_');
+        if (/^[0-9]/.test(s)) s = 'sig_' + s;
+        if (!s) s = fallback;
+        return s;
+      }
+
+      // =====================================================================
+      //  PALETTE SETUP (Drag-and-drop + Click-to-add)
+      // =====================================================================
+      function buildPalette() {
+        const ioEl = document.getElementById('paletteIO');
+        const gatesEl = document.getElementById('paletteGates');
+        Object.entries(COMPONENT_DEFS).forEach(([type, def]) => {
+          const item = document.createElement('div');
+          item.className = 'palette-item';
+          item.draggable = true;
+          item.innerHTML = `
+            <div class="palette-item-left">
+              <span class="palette-badge ${def.cls || ''}">${def.badge}</span>
+              <span class="palette-label">${def.label}</span>
+            </div>
+            <span class="palette-hint">+</span>
+          `;
+          item.addEventListener('dragstart', (e) => {
+            e.dataTransfer.setData('text/plain', type);
+          });
+          item.addEventListener('click', () => {
+            const rect = canvasWrap.getBoundingClientRect();
+            const center = screenToWorld(rect.left + rect.width / 2, rect.top + rect.height / 2);
+            const jitterX = (Math.random() - 0.5) * 120;
+            const jitterY = (Math.random() - 0.5) * 120;
+            addNode(type, snap(center.x - 50 + jitterX), snap(center.y - 35 + jitterY));
+            refreshAll();
+          });
+          (def.cat === 'io' ? ioEl : gatesEl).appendChild(item);
+        });
+      }
+
+      canvasWrap.addEventListener('dragover', (e) => e.preventDefault());
+      canvasWrap.addEventListener('drop', (e) => {
+        e.preventDefault();
+        const type = e.dataTransfer.getData('text/plain');
+        if (!COMPONENT_DEFS[type]) return;
+        const world = screenToWorld(e.clientX, e.clientY);
+        const x = snap(world.x - 50);
+        const y = snap(world.y - 30);
+        addNode(type, x, y);
+        refreshAll();
+      });
+
+      // Mouse-wheel Zoom centered accurately at cursor
+      canvasWrap.addEventListener('wheel', (e) => {
+        e.preventDefault();
+        const factor = e.deltaY < 0 ? 1.12 : 1 / 1.12;
+        zoomAt(factor, e.clientX, e.clientY);
+      }, { passive: false });
+
+      // Panning (empty background drag, middle-click drag, or Space+drag)
+      canvasWrap.addEventListener('mousedown', (e) => {
+        const isBackground = e.target === canvasWrap || e.target === canvasViewport || e.target === nodesLayer || e.target === wireSvg;
+        if (e.button === 1 || (e.button === 0 && (isBackground || state.spaceDown))) {
+          if (isBackground && e.button === 0) {
+            state.selectedNodeId = null;
+            state.selectedWireId = null;
+            state.wiringFrom = null;
+            hudStatus.textContent = 'Ready';
+            renderCanvas();
+            updateSelectedInspector();
+          }
+          const startX = e.clientX;
+          const startY = e.clientY;
+          const origPanX = state.panX;
+          const origPanY = state.panY;
+          canvasWrap.classList.add('panning');
+
+          const onMove = (ev) => {
+            state.panX = origPanX + (ev.clientX - startX);
+            state.panY = origPanY + (ev.clientY - startY);
+            applyViewportTransform();
+          };
+          const onUp = () => {
+            canvasWrap.classList.remove('panning');
+            window.removeEventListener('mousemove', onMove);
+            window.removeEventListener('mouseup', onUp);
+          };
+          window.addEventListener('mousemove', onMove);
+          window.addEventListener('mouseup', onUp);
+        }
+      });
+
+      document.getElementById('btnZoomIn').onclick = () => zoomAt(1.2);
+      document.getElementById('btnZoomOut').onclick = () => zoomAt(1 / 1.2);
+      document.getElementById('btnResetView').onclick = () => {
+        state.zoom = 1;
+        state.panX = 40;
+        state.panY = 40;
+        applyViewportTransform();
+      };
+      document.getElementById('canvasZoomIn').onclick = () => zoomAt(1.2);
+      document.getElementById('canvasZoomOut').onclick = () => zoomAt(1 / 1.2);
+      document.getElementById('canvasZoomReset').onclick = () => {
+        state.zoom = 1;
+        state.panX = 40;
+        state.panY = 40;
+        applyViewportTransform();
+      };
+
+      function toast(msg) {
+        if (!toastEl) return;
+        toastEl.textContent = msg;
+        toastEl.classList.add('show');
+        clearTimeout(toastEl._timer);
+        toastEl._timer = setTimeout(() => toastEl.classList.remove('show'), 2600);
+      }
+
+      function isMultiInputGate(type) {
+        return ['AND', 'OR', 'NAND', 'NOR', 'XOR', 'XNOR'].includes(type);
+      }
+
+      function getNodeInputCount(node) {
+        if (!node) return 0;
+        if (isMultiInputGate(node.type)) {
+          return Math.min(5, Math.max(2, node.inputCount || 2));
+        }
+        return COMPONENT_DEFS[node.type]?.inCount || 0;
+      }
+
+      function setNodeInputCount(node, count) {
+        const n = Math.min(5, Math.max(2, parseInt(count, 10) || 2));
+        node.inputCount = n;
+        // Prune wires connected to input pins that no longer exist
+        state.wires = state.wires.filter(w => !(w.toNodeId === node.id && w.toPinIndex >= n));
+        refreshAll();
+      }
+
+      function addNode(type, x, y, label = null, value = 0, inputCount = 2) {
+        const id = 'n' + state.nextId++;
+        const node = {
+          id,
+          type,
+          x,
+          y,
+          label: label || `${type}_${state.nextId - 1}`,
+          value: value ? 1 : 0,
+          inputCount: isMultiInputGate(type) ? Math.min(5, Math.max(2, inputCount || 2)) : COMPONENT_DEFS[type].inCount,
+          fault: 'none',
+          clockOn: type === 'CLOCK'
+        };
+        state.nodes.push(node);
+        return node;
+      }
+
+      function addWire(fromNodeId, toNodeId, toPinIndex) {
+        if (fromNodeId === toNodeId) return;
+        // Replace existing wire on the exact same input pin
+        state.wires = state.wires.filter(w => !(w.toNodeId === toNodeId && w.toPinIndex === toPinIndex));
+        state.wires.push({
+          id: 'w' + state.nextId++,
+          fromNodeId,
+          toNodeId,
+          toPinIndex
+        });
+      }
+
+      function deleteSelected() {
+        if (state.selectedNodeId) {
+          const nid = state.selectedNodeId;
+          state.nodes = state.nodes.filter(n => n.id !== nid);
+          state.wires = state.wires.filter(w => w.fromNodeId !== nid && w.toNodeId !== nid);
+          if (state.mysteryFault && state.mysteryFault.nodeId === nid) {
+            state.mysteryFault = null;
+          }
+          state.selectedNodeId = null;
+          refreshAll();
+          toast('Node deleted');
+        } else if (state.selectedWireId) {
+          state.wires = state.wires.filter(w => w.id !== state.selectedWireId);
+          state.selectedWireId = null;
+          refreshAll();
+          toast('Wire deleted');
+        }
+      }
+
+      window.addEventListener('keydown', (e) => {
+        if (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT') return;
+        if (e.code === 'Space') {
+          state.spaceDown = true;
+          canvasWrap.classList.add('panning');
+        } else if (e.key === 'Delete' || e.key === 'Backspace') {
+          deleteSelected();
+        } else if (e.key === 'Escape') {
+          state.wiringFrom = null;
+          hudStatus.textContent = 'Ready';
+          renderCanvas();
+        }
+      });
+
+      window.addEventListener('keyup', (e) => {
+        if (e.code === 'Space') {
+          state.spaceDown = false;
+          canvasWrap.classList.remove('panning');
+        }
+      });
+
+      // =====================================================================
+      //  DETERMINISTIC SIMULATION ENGINE (with cycle protection)
+      // =====================================================================
+      function evalGate(type, inputs) {
+        if (!inputs.length) return 0;
+        const norm = inputs.map(v => (v ? 1 : 0));
+        switch (type) {
+          case 'NOT':    return norm[0] ? 0 : 1;
+          case 'AND':    return norm.every(v => v === 1) ? 1 : 0;
+          case 'OR':     return norm.some(v => v === 1) ? 1 : 0;
+          case 'NAND':   return norm.every(v => v === 1) ? 0 : 1;
+          case 'NOR':    return norm.some(v => v === 1) ? 0 : 1;
+          case 'XOR':    return norm.reduce((acc, v) => acc ^ v, 0);
+          case 'XNOR':   return norm.reduce((acc, v) => acc ^ v, 0) ? 0 : 1;
+          case 'OUTPUT': return norm[0];
+          default: return 0;
+        }
+      }
+
+      function simulateCircuit(inputOverrides = null, includeFaults = true) {
+        const values = {};
+        const depth = {};
+        const visiting = new Set();
+        const delayedNodes = new Set();
+
+        const getIncoming = (nodeId, pinIdx) => {
+          const w = state.wires.find(x => x.toNodeId === nodeId && x.toPinIndex === pinIdx);
+          return w ? w.fromNodeId : null;
+        };
+
+        const computeNode = (nodeId) => {
+          if (nodeId in values) return values[nodeId];
+          if (visiting.has(nodeId)) {
+            values[nodeId] = 0;
+            depth[nodeId] = 0;
+            return 0;
+          }
+          const node = state.nodes.find(n => n.id === nodeId);
+          if (!node) return 0;
+
+          visiting.add(nodeId);
+          let val = 0;
+          let d = 0;
+
+          if (node.type === 'INPUT' || node.type === 'CLOCK') {
+            val = (inputOverrides && nodeId in inputOverrides) ? inputOverrides[nodeId] : node.value;
+            d = 0;
+          } else {
+            const inCount = getNodeInputCount(node);
+            const ins = [];
+            let maxInD = 0;
+            for (let i = 0; i < inCount; i++) {
+              const srcId = getIncoming(nodeId, i);
+              if (srcId) {
+                ins.push(computeNode(srcId));
+                maxInD = Math.max(maxInD, depth[srcId] || 0);
+              } else {
+                ins.push(0);
+              }
+            }
+            val = evalGate(node.type, ins);
+            d = node.type === 'OUTPUT' ? maxInD : maxInD + 1;
+          }
+
+          if (includeFaults && node.fault && node.fault !== 'none') {
+            if (node.fault === 'sa0') val = 0;
+            else if (node.fault === 'sa1') val = 1;
+            else if (node.fault === 'inv') val = val ? 0 : 1;
+            else if (node.fault === 'delay') delayedNodes.add(nodeId);
+          }
+
+          visiting.delete(nodeId);
+          values[nodeId] = val;
+          depth[nodeId] = d;
+          return val;
+        };
+
+        state.nodes.forEach(n => computeNode(n.id));
+        const maxDepth = Math.max(0, ...Object.values(depth));
+        return { values, depth, maxDepth, hasDelayFault: delayedNodes.size > 0 };
+      }
+
+      // =====================================================================
+      //  IEEE/ANSI STANDARD SVG GATE GEOMETRY & RENDERING
+      // =====================================================================
+      function getGateDimensions(node) {
+        if (node.type === 'INPUT' || node.type === 'CLOCK' || node.type === 'OUTPUT') {
+          return { w: 112, h: 74, isGate: false };
+        }
+        const inCount = getNodeInputCount(node);
+        const h = Math.max(58, inCount * 22 + 12);
+        return { w: 100, h, isGate: true, inCount };
+      }
+
+      function getPinOffsets(node) {
+        const dim = getGateDimensions(node);
+        if (!dim.isGate) {
+          return {
+            ins: [{ x: 0, y: dim.h * 0.62 }],
+            out: { x: dim.w, y: dim.h * 0.62 }
+          };
+        }
+        const inCount = dim.inCount;
+        const pad = 12;
+        const span = dim.h - pad * 2;
+        const ins = [];
+        for (let i = 0; i < inCount; i++) {
+          const y = inCount === 1 ? dim.h / 2 : pad + (span * i) / (inCount - 1);
+          ins.push({ x: 0, y });
+        }
+        return { ins, out: { x: dim.w, y: dim.h / 2 } };
+      }
+
+      function buildGateSvg(node, val, isFaulted) {
+        const dim = getGateDimensions(node);
+        const w = dim.w;
+        const h = dim.h;
+        const stroke = isFaulted ? '#ef4444' : (val ? '#10b981' : '#94a3b8');
+        const fill = '#131b26';
+        const lx = 14; // left edge of body
+        const hasBubble = ['NOT', 'NAND', 'NOR', 'XNOR'].includes(node.type);
+        const rx = hasBubble ? w - 20 : w - 12; // right edge before bubble
+        const cy = h / 2;
+        const offsets = getPinOffsets(node);
+
+        // Draw short horizontal lead stubs from pin (x=0) to exact gate back edge
+        let leadStubs = '';
+        offsets.ins.forEach(p => {
+          let targetX = lx;
+          if (['OR', 'NOR', 'XOR', 'XNOR'].includes(node.type)) {
+            const t = (p.y / h);
+            const curveIndent = 10 * 4 * t * (1 - t); // quadratic curve x offset
+            targetX = lx + curveIndent + (node.type === 'XOR' || node.type === 'XNOR' ? -6 : 0);
+          }
+          leadStubs += `<line x1="0" y1="${p.y}" x2="${targetX}" y2="${p.y}" stroke="${stroke}" stroke-width="2" />`;
+        });
+        // Output lead stub
+        const outStart = hasBubble ? rx + 10 : rx;
+        leadStubs += `<line x1="${outStart}" y1="${cy}" x2="${w}" y2="${cy}" stroke="${stroke}" stroke-width="2" />`;
+
+        let body = '';
+        const t = node.type;
+        if (t === 'AND' || t === 'NAND') {
+          const arcR = (rx - lx) * 0.55;
+          const midX = rx - arcR;
+          body = `<path d="M ${lx} 4 L ${midX} 4 C ${rx + 8} 4, ${rx + 8} ${h - 4}, ${midX} ${h - 4} L ${lx} ${h - 4} Z" fill="${fill}" stroke="${stroke}" stroke-width="2.2" />`;
+        } else if (t === 'OR' || t === 'NOR') {
+          body = `<path d="M ${lx} 4 Q ${lx + 20} ${cy} ${lx} ${h - 4} Q ${rx - 18} ${h - 4} ${rx} ${cy} Q ${rx - 18} 4 ${lx} 4 Z" fill="${fill}" stroke="${stroke}" stroke-width="2.2" />`;
+        } else if (t === 'XOR' || t === 'XNOR') {
+          const x0 = lx + 6;
+          body = `<path d="M ${lx - 2} 4 Q ${lx + 16} ${cy} ${lx - 2} ${h - 4}" fill="none" stroke="${stroke}" stroke-width="2.2" stroke-linecap="round"/>` +
+                 `<path d="M ${x0} 4 Q ${x0 + 18} ${cy} ${x0} ${h - 4} Q ${rx - 16} ${h - 4} ${rx} ${cy} Q ${rx - 16} 4 ${x0} 4 Z" fill="${fill}" stroke="${stroke}" stroke-width="2.2" />`;
+        } else if (t === 'NOT') {
+          body = `<polygon points="${lx},6 ${rx},${cy} ${lx},${h - 6}" fill="${fill}" stroke="${stroke}" stroke-width="2.2" />`;
+        }
+
+        const bubble = hasBubble
+          ? `<circle cx="${rx + 5}" cy="${cy}" r="4.8" fill="${fill}" stroke="${stroke}" stroke-width="2.2" />`
+          : '';
+
+        return `<svg class="gate-svg-shell" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" style="display:block;overflow:visible;">
+          ${leadStubs}${body}${bubble}
+        </svg>`;
+      }
+
+      function getPinPosition(nodeId, isOutput, pinIndex = 0) {
+        const node = state.nodes.find(n => n.id === nodeId);
+        if (!node) return { x: 0, y: 0 };
+        const offsets = getPinOffsets(node);
+        if (isOutput) {
+          return { x: node.x + offsets.out.x, y: node.y + offsets.out.y };
+        }
+        const p = offsets.ins[pinIndex] || offsets.ins[0];
+        return { x: node.x + p.x, y: node.y + p.y };
+      }
+
+      function renderCanvas() {
+        const sim = simulateCircuit(null, true);
+        nodesLayer.innerHTML = '';
+
+        state.nodes.forEach(node => {
+          const def = COMPONENT_DEFS[node.type];
+          const dim = getGateDimensions(node);
+          const offsets = getPinOffsets(node);
+          const div = document.createElement('div');
+          const showFault = node.fault !== 'none' && (!state.mysteryMode || state.revealed);
+          const isSelected = state.selectedNodeId === node.id;
+
+          div.className = 'node' +
+            (dim.isGate ? ' gate-node' : '') +
+            (isSelected ? ' selected' : '') +
+            (showFault ? ' faulted' : '');
+          div.style.left = node.x + 'px';
+          div.style.top = node.y + 'px';
+          if (dim.isGate) {
+            div.style.width = dim.w + 'px';
+            div.style.height = dim.h + 'px';
+          }
+          div.dataset.nodeId = node.id;
+
+          const val = sim.values[node.id] ? 1 : 0;
+
+          if (dim.isGate) {
+            div.innerHTML = `
+              ${isSelected && isMultiInputGate(node.type) ? `
+                <div class="gate-pill" data-pill="true">
+                  <span class="gate-pill-label">IN</span>
+                  ${[2,3,4,5].map(n => `<button data-set-in="${n}" class="${getNodeInputCount(node) === n ? 'active' : ''}">${n}</button>`).join('')}
+                </div>
+              ` : ''}
+              ${showFault ? `<div class="node-fault-badge">${FAULT_LABELS[node.fault]}</div>` : ''}
+              ${buildGateSvg(node, val, showFault)}
+              <div class="gate-label-tag">${node.label}</div>
+            `;
+            // Pill click handlers
+            div.querySelectorAll('[data-set-in]').forEach(btn => {
+              btn.addEventListener('mousedown', e => e.stopPropagation());
+              btn.addEventListener('click', e => {
+                e.stopPropagation();
+                setNodeInputCount(node, btn.dataset.setIn);
+              });
+            });
+          } else {
+            let bodyHtml = '';
+            if (node.type === 'INPUT' || node.type === 'CLOCK') {
+              bodyHtml = `<button class="io-toggle ${val ? 'high' : ''}" data-action="toggle">${val}</button>`;
+            } else if (node.type === 'OUTPUT') {
+              bodyHtml = `<div class="led-indicator ${val ? 'high' : ''}">${val}</div>`;
+            }
+            div.innerHTML = `
+              ${showFault ? `<div class="node-fault-badge">${FAULT_LABELS[node.fault]}</div>` : ''}
+              <div class="node-header">
+                <span class="node-type">${def.badge}</span>
+                <span class="node-label" title="${node.label}">${node.label}</span>
+              </div>
+              <div class="node-body">${bodyHtml}</div>
+            `;
+          }
+
+          // Add Input Pins at exact IEEE geometry positions
+          const inCount = getNodeInputCount(node);
+          for (let i = 0; i < inCount; i++) {
+            const pos = offsets.ins[i];
+            const p = document.createElement('div');
+            p.className = 'pin in-pin';
+            p.dataset.pinIndex = i;
+            p.style.left = pos.x + 'px';
+            p.style.top = pos.y + 'px';
+            p.title = `Input ${i + 1}`;
+            p.addEventListener('mousedown', (e) => e.stopPropagation());
+            p.addEventListener('click', (e) => {
+              e.stopPropagation();
+              if (state.wiringFrom) {
+                addWire(state.wiringFrom.nodeId, node.id, i);
+                state.wiringFrom = null;
+                hudStatus.textContent = 'Ready';
+                refreshAll();
+              }
+            });
+            div.appendChild(p);
+          }
+
+          // Add Output Pin at exact IEEE geometry position
+          if (def.outCount > 0) {
+            const p = document.createElement('div');
+            p.className = 'pin out-pin' + (val ? ' pin-high' : '') + (state.wiringFrom?.nodeId === node.id ? ' active-pin' : '');
+            p.style.left = offsets.out.x + 'px';
+            p.style.top = offsets.out.y + 'px';
+            p.title = 'Click to wire from output';
+            p.addEventListener('mousedown', (e) => e.stopPropagation());
+            p.addEventListener('click', (e) => {
+              e.stopPropagation();
+              state.wiringFrom = { nodeId: node.id };
+              hudStatus.textContent = `Wiring from ${node.label}... click an input pin`;
+              renderCanvas();
+            });
+            div.appendChild(p);
+          }
+
+          // Hover tracing: highlight connected wires on node hover
+          div.addEventListener('mouseenter', () => {
+            state.hoveredNodeId = node.id;
+            renderWires(sim);
+          });
+          div.addEventListener('mouseleave', () => {
+            if (state.hoveredNodeId === node.id) {
+              state.hoveredNodeId = null;
+              renderWires(sim);
+            }
+          });
+
+          // Toggle INPUT / CLOCK
+          const toggleBtn = div.querySelector('[data-action="toggle"]');
+          if (toggleBtn) {
+            toggleBtn.addEventListener('mousedown', (e) => e.stopPropagation());
+            toggleBtn.addEventListener('click', (e) => {
+              e.stopPropagation();
+              node.value = node.value ? 0 : 1;
+              refreshAll();
+            });
+          }
+
+          // Double click -> Edit / Fault Modal
+          div.addEventListener('dblclick', (e) => {
+            e.stopPropagation();
+            openNodeModal(node.id);
+          });
+
+          // Right click -> Edit / Fault Modal
+          div.addEventListener('contextmenu', (e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            openNodeModal(node.id);
+          });
+
+          // Drag to reposition node (world-space delta scaled by zoom)
+          div.addEventListener('mousedown', (e) => {
+            if (e.button !== 0 || state.spaceDown) return;
+            e.stopPropagation();
+            state.selectedNodeId = node.id;
+            state.selectedWireId = null;
+            const startX = e.clientX;
+            const startY = e.clientY;
+            const origX = node.x;
+            const origY = node.y;
+            let moved = false;
+
+            const onMove = (ev) => {
+              moved = true;
+              node.x = snap(origX + (ev.clientX - startX) / state.zoom);
+              node.y = snap(origY + (ev.clientY - startY) / state.zoom);
+              div.style.left = node.x + 'px';
+              div.style.top = node.y + 'px';
+              renderWires(sim);
+            };
+            const onUp = () => {
+              window.removeEventListener('mousemove', onMove);
+              window.removeEventListener('mouseup', onUp);
+              renderCanvas();
+              updateSelectedInspector();
+            };
+            window.addEventListener('mousemove', onMove);
+            window.addEventListener('mouseup', onUp);
+          });
+
+          nodesLayer.appendChild(div);
+        });
+
+        renderWires(sim);
+      }
+
+      function renderWires(sim) {
+        wireSvg.innerHTML = '';
+        const hasHoverFilter = state.hoveredWireId !== null || state.hoveredNodeId !== null;
+
+        state.wires.forEach((w, idx) => {
+          const p1 = getPinPosition(w.fromNodeId, true, 0);
+          const p2 = getPinPosition(w.toNodeId, false, w.toPinIndex);
+          const dx = Math.max(46, Math.abs(p2.x - p1.x) * 0.5);
+          const d = `M ${p1.x} ${p1.y} C ${p1.x + dx} ${p1.y}, ${p2.x - dx} ${p2.y}, ${p2.x} ${p2.y}`;
+
+          const srcNode = state.nodes.find(n => n.id === w.fromNodeId);
+          const isFaulted = srcNode && srcNode.fault !== 'none' && (!state.mysteryMode || state.revealed);
+          const val = sim.values[w.fromNodeId] ? 1 : 0;
+          const isSelected = state.selectedWireId === w.id;
+          const isRelatedHover =
+            state.hoveredWireId === w.id ||
+            (state.hoveredNodeId && (w.fromNodeId === state.hoveredNodeId || w.toNodeId === state.hoveredNodeId));
+
+          const idleHue = NET_HUES_LOW[idx % NET_HUES_LOW.length];
+          const activeHue = NET_HUES_HIGH[idx % NET_HUES_HIGH.length];
+          let stroke = val ? activeHue : idleHue;
+          if (isFaulted) stroke = '#ef4444';
+          if (isSelected) stroke = '#22d3ee';
+
+          const g = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+          if (hasHoverFilter && !isRelatedHover && !isSelected) {
+            g.setAttribute('class', 'wire-dimmed');
+          } else if (isRelatedHover || isSelected) {
+            g.setAttribute('class', 'wire-emphasis');
+            g.style.color = stroke;
+          }
+
+          // 1. Thick dark casing/halo stroke so overlapping wires bridge cleanly
+          const halo = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+          halo.setAttribute('d', d);
+          halo.setAttribute('fill', 'none');
+          halo.setAttribute('stroke', '#070a0f');
+          halo.setAttribute('stroke-width', isSelected ? '9' : (val ? '8' : '7'));
+          halo.setAttribute('stroke-linecap', 'round');
+          g.appendChild(halo);
+
+          // 2. Colored signal stroke on top
+          const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+          path.setAttribute('d', d);
+          path.setAttribute('fill', 'none');
+          path.setAttribute('stroke', stroke);
+          path.setAttribute('stroke-width', isSelected || isRelatedHover ? '3.5' : (val ? '2.8' : '2.2'));
+          path.setAttribute('stroke-linecap', 'round');
+          if (isFaulted) path.setAttribute('stroke-dasharray', '6 4');
+          g.appendChild(path);
+
+          // 3. Invisible wider hit path for clicking / hovering / double-click fault injection
+          const hit = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+          hit.setAttribute('d', d);
+          hit.setAttribute('fill', 'none');
+          hit.setAttribute('stroke', 'transparent');
+          hit.setAttribute('stroke-width', '14');
+          hit.classList.add('wire-hit');
+          hit.addEventListener('mouseenter', () => {
+            state.hoveredWireId = w.id;
+            renderWires(sim);
+          });
+          hit.addEventListener('mouseleave', () => {
+            if (state.hoveredWireId === w.id) {
+              state.hoveredWireId = null;
+              renderWires(sim);
+            }
+          });
+          hit.addEventListener('mousedown', (e) => {
+            e.stopPropagation();
+            state.selectedWireId = w.id;
+            state.selectedNodeId = null;
+            hudStatus.textContent = 'Wire selected (Double-click to fault driver, Delete to remove)';
+            renderCanvas();
+            updateSelectedInspector();
+          });
+          hit.addEventListener('dblclick', (e) => {
+            e.stopPropagation();
+            if (w.fromNodeId) openNodeModal(w.fromNodeId);
+          });
+          g.appendChild(hit);
+
+          wireSvg.appendChild(g);
+        });
+      }
+
+      // =====================================================================
+      //  NODE EDIT / FAULT MODAL & RIGHT SIDEBAR INSPECTOR
+      // =====================================================================
+      const nodeModal = document.getElementById('nodeModal');
+      const modalLabel = document.getElementById('modalLabel');
+      const modalFault = document.getElementById('modalFault');
+      const modalInputsField = document.getElementById('modalInputsField');
+      const modalInputs = document.getElementById('modalInputs');
+
+      function openNodeModal(nodeId) {
+        const node = state.nodes.find(n => n.id === nodeId);
+        if (!node) return;
+        state.modalNodeId = nodeId;
+        modalLabel.value = node.label;
+        modalFault.value = node.fault || 'none';
+        if (isMultiInputGate(node.type)) {
+          modalInputsField.style.display = 'block';
+          modalInputs.value = String(getNodeInputCount(node));
+        } else {
+          modalInputsField.style.display = 'none';
+        }
+        nodeModal.classList.add('open');
+      }
+
+      document.getElementById('modalCancel').onclick = () => nodeModal.classList.remove('open');
+      document.getElementById('modalDelete').onclick = () => {
+        state.selectedNodeId = state.modalNodeId;
+        nodeModal.classList.remove('open');
+        deleteSelected();
+      };
+      document.getElementById('modalSave').onclick = () => {
+        const node = state.nodes.find(n => n.id === state.modalNodeId);
+        if (node) {
+          node.label = sanitizeVhdlName(modalLabel.value.trim(), node.label);
+          node.fault = modalFault.value;
+          if (isMultiInputGate(node.type)) {
+            setNodeInputCount(node, modalInputs.value);
+          }
+          if (node.fault !== 'none') state.mysteryMode = false;
+        }
+        nodeModal.classList.remove('open');
+        refreshAll();
+      };
+
+      function updateSelectedInspector() {
+        const box = document.getElementById('selectedInspector');
+        const node = state.nodes.find(n => n.id === state.selectedNodeId);
+        if (!node) {
+          box.style.display = 'none';
+          return;
+        }
+        box.style.display = 'flex';
+        document.getElementById('inspTypeBadge').textContent = node.type;
+        document.getElementById('inspLabel').value = node.label;
+        document.getElementById('inspFault').value = node.fault || 'none';
+
+        const inRow = document.getElementById('inspInputsRow');
+        if (isMultiInputGate(node.type)) {
+          inRow.style.display = 'block';
+          const cur = getNodeInputCount(node);
+          document.querySelectorAll('#inspInputsBtns button').forEach(btn => {
+            btn.classList.toggle('btn-cyan', parseInt(btn.dataset.ic, 10) === cur);
+          });
+        } else {
+          inRow.style.display = 'none';
+        }
+      }
+
+      document.getElementById('inspLabel').addEventListener('change', (e) => {
+        const node = state.nodes.find(n => n.id === state.selectedNodeId);
+        if (node) {
+          node.label = sanitizeVhdlName(e.target.value.trim(), node.label);
+          refreshAll();
+        }
+      });
+
+      document.getElementById('inspFault').addEventListener('change', (e) => {
+        const node = state.nodes.find(n => n.id === state.selectedNodeId);
+        if (node) {
+          node.fault = e.target.value;
+          if (node.fault !== 'none') state.mysteryMode = false;
+          refreshAll();
+        }
+      });
+
+      document.querySelectorAll('#inspInputsBtns button').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const node = state.nodes.find(n => n.id === state.selectedNodeId);
+          if (node && isMultiInputGate(node.type)) {
+            setNodeInputCount(node, btn.dataset.ic);
+          }
+        });
+      });
+
+      // =====================================================================
+      //  ANALYTICS & TRUTH TABLE
+      // =====================================================================
+      function updateAnalytics() {
+        const inputs = state.nodes.filter(n => n.type === 'INPUT' || n.type === 'CLOCK');
+        const outputs = state.nodes.filter(n => n.type === 'OUTPUT');
+        const gates = state.nodes.filter(n => COMPONENT_DEFS[n.type].cat === 'gates');
+        const faults = state.nodes.filter(n => n.fault && n.fault !== 'none');
+
+        const sim = simulateCircuit(null, true);
+        document.getElementById('statGates').textContent = gates.length;
+        document.getElementById('statDepth').textContent = sim.maxDepth;
+        const statF = document.getElementById('statFaults');
+        if (state.mysteryMode && !state.revealed && faults.length > 0) {
+          statF.textContent = '?';
+          statF.className = 'stat-value amber';
+        } else {
+          statF.textContent = faults.length;
+          statF.className = 'stat-value ' + (faults.length ? 'red' : 'green');
+        }
+
+        // Fault summary text
+        const fsBox = document.getElementById('faultSummaryBox');
+        if (faults.length === 0) {
+          fsBox.textContent = 'No faults injected. Double-click any gate to inject Stuck-at-0, Stuck-at-1, Inverted Output, or Extra Delay.';
+        } else if (state.mysteryMode && !state.revealed) {
+          fsBox.innerHTML = `<span style="color:var(--amber)">Mystery Fault Active:</span> Fault location is hidden. Compare Golden vs. Faulty columns below or switch to the AI Fault Lab tab.`;
+        } else {
+          fsBox.innerHTML = faults.map(f =>
+            `<span style="color:var(--red)">&#9679; ${f.label}</span>: ${FAULT_LABELS[f.fault]}`
+          ).join(' &nbsp;|&nbsp; ');
+        }
+
+        // Build Truth Table
+        const ttHead = document.getElementById('ttHead');
+        const ttBody = document.getElementById('ttBody');
+        const ttMeta = document.getElementById('ttMeta');
+
+        if (inputs.length === 0 || outputs.length === 0) {
+          ttHead.innerHTML = '';
+          ttBody.innerHTML = `<tr><td style="padding:14px;color:var(--text-muted)">Add at least one INPUT and one OUTPUT node.</td></tr>`;
+          ttMeta.textContent = '0 rows';
+          state.lastWaveRows = [];
+          return;
+        }
+
+        const tooMany = inputs.length > 5;
+        const totalRows = tooMany ? 1 : (1 << inputs.length);
+        ttMeta.textContent = tooMany ? 'Live vector (>5 inputs)' : `${totalRows} rows`;
+
+        ttHead.innerHTML = `<tr>` +
+          inputs.map(i => `<th>${i.label}</th>`).join('') +
+          outputs.map(o => `<th style="color:var(--cyan)">${o.label} (G)</th>` + (faults.length ? `<th style="color:var(--red)">${o.label} (F)</th>` : '')).join('') +
+          `</tr>`;
+
+        const rows = [];
+        let tbodyHtml = '';
+
+        for (let r = 0; r < totalRows; r++) {
+          const override = {};
+          inputs.forEach((inp, idx) => {
+            override[inp.id] = tooMany ? inp.value : ((r >> (inputs.length - 1 - idx)) & 1);
+          });
+
+          const goldenSim = simulateCircuit(override, false);
+          const faultySim = simulateCircuit(override, true);
+          const isCurrent = inputs.every(inp => override[inp.id] === inp.value);
+
+          let mismatch = false;
+          outputs.forEach(o => {
+            if (goldenSim.values[o.id] !== faultySim.values[o.id]) mismatch = true;
+          });
+
+          rows.push({ override, golden: goldenSim.values, faulty: faultySim.values, hasDelay: faultySim.hasDelayFault });
+
+          tbodyHtml += `<tr class="${mismatch ? 'row-mismatch' : ''} ${isCurrent ? 'row-current' : ''}">` +
+            inputs.map(i => `<td>${override[i.id]}</td>`).join('') +
+            outputs.map(o => {
+              const g = goldenSim.values[o.id];
+              const f = faultySim.values[o.id];
+              return `<td style="color:var(--cyan)">${g}</td>` + (faults.length ? `<td style="color:${g !== f ? 'var(--red)' : 'var(--text-main)'};font-weight:${g !== f ? '700' : '400'}">${f}</td>` : '');
+            }).join('') +
+            `</tr>`;
+        }
+
+        ttBody.innerHTML = tbodyHtml;
+        state.lastWaveRows = rows;
+      }
+
+      // =====================================================================
+      //  WAVEFORM LOGIC ANALYZER (Canvas)
+      // =====================================================================
+      function drawWaveform() {
+        const canvas = document.getElementById('waveCanvas');
+        const rect = canvas.getBoundingClientRect();
+        if (rect.width === 0) return;
+        const dpr = window.devicePixelRatio || 1;
+        canvas.width = rect.width * dpr;
+        canvas.height = rect.height * dpr;
+        const ctx = canvas.getContext('2d');
+        ctx.scale(dpr, dpr);
+
+        const W = rect.width;
+        const H = rect.height;
+        ctx.fillStyle = '#070a0f';
+        ctx.fillRect(0, 0, W, H);
+
+        const rows = state.lastWaveRows.slice(0, 16);
+        const inputs = state.nodes.filter(n => n.type === 'INPUT' || n.type === 'CLOCK').slice(0, 3);
+        const outputs = state.nodes.filter(n => n.type === 'OUTPUT').slice(0, 2);
+        const hasFault = state.nodes.some(n => n.fault && n.fault !== 'none');
+        const chkHazard = document.getElementById('chkHazardPulse');
+        const showGlitch = chkHazard ? chkHazard.checked : true;
+
+        if (!rows.length || !outputs.length) {
+          ctx.fillStyle = '#64748b';
+          ctx.font = '12px JetBrains Mono';
+          ctx.fillText('Add inputs and outputs to view waveforms.', 16, H / 2);
+          return;
+        }
+
+        const labelW = 68;
+        const plotW = W - labelW - 12;
+        const stepW = plotW / rows.length;
+        const totalTracks = inputs.length + outputs.length * (hasFault ? 2 : 1);
+        const trackH = (H - 28) / Math.max(1, totalTracks);
+
+        // Cycle grid
+        ctx.strokeStyle = '#182230';
+        ctx.lineWidth = 1;
+        for (let i = 0; i <= rows.length; i++) {
+          const x = labelW + i * stepW;
+          ctx.beginPath();
+          ctx.moveTo(x, 6);
+          ctx.lineTo(x, H - 18);
+          ctx.stroke();
+          if (i < rows.length) {
+            ctx.fillStyle = '#64748b';
+            ctx.font = '9px JetBrains Mono';
+            ctx.textAlign = 'center';
+            ctx.fillText(`${i}`, x + stepW / 2, H - 6);
+          }
+        }
+
+        const drawTrack = (name, vals, trackIdx, color, dashed = false, glitchFlag = false) => {
+          const yTop = 10 + trackIdx * trackH + 4;
+          const yBot = 10 + (trackIdx + 1) * trackH - 8;
+
+          ctx.fillStyle = color;
+          ctx.font = 'bold 10px JetBrains Mono';
+          ctx.textAlign = 'left';
+          ctx.fillText(name.slice(0, 8), 8, (yTop + yBot) / 2 + 3);
+
+          ctx.strokeStyle = color;
+          ctx.lineWidth = 2;
+          ctx.setLineDash(dashed ? [5, 3] : []);
+          ctx.beginPath();
+          vals.forEach((v, i) => {
+            const x0 = labelW + i * stepW;
+            const x1 = x0 + stepW;
+            const y = v ? yTop : yBot;
+            if (i === 0) ctx.moveTo(x0, y);
+            else ctx.lineTo(x0, y);
+
+            if (glitchFlag && showGlitch && i > 0 && vals[i - 1] === 1 && v === 1) {
+              const gx = x0 + stepW * 0.25;
+              const gw = stepW * 0.16;
+              ctx.lineTo(gx, yTop);
+              ctx.lineTo(gx, yBot);
+              ctx.lineTo(gx + gw, yBot);
+              ctx.lineTo(gx + gw, yTop);
+            }
+            ctx.lineTo(x1, y);
+          });
+          ctx.stroke();
+          ctx.setLineDash([]);
+        };
+
+        let idx = 0;
+        inputs.forEach(inp => {
+          drawTrack(inp.label, rows.map(r => r.override[inp.id]), idx++, '#94a3b8');
+        });
+        outputs.forEach(out => {
+          drawTrack(out.label + '(G)', rows.map(r => r.golden[out.id]), idx++, '#22d3ee');
+          if (hasFault) {
+            drawTrack(out.label + '(F)', rows.map(r => r.faulty[out.id]), idx++, '#ef4444', true, rows.some(r => r.hasDelay));
+          }
+        });
+      }
+
+      // =====================================================================
+      //  REAL-TIME VHDL CODE GENERATOR
+      // =====================================================================
+      function generateVhdl() {
+        const inputs = state.nodes.filter(n => n.type === 'INPUT' || n.type === 'CLOCK');
+        const outputs = state.nodes.filter(n => n.type === 'OUTPUT');
+        const gates = state.nodes.filter(n => COMPONENT_DEFS[n.type].cat === 'gates');
+
+        const nodeSignalName = (node) => sanitizeVhdlName(node.label, node.id);
+
+        const portLines = [];
+        inputs.forEach(i => portLines.push(`    ${nodeSignalName(i)} : in  std_logic`));
+        outputs.forEach(o => portLines.push(`    ${nodeSignalName(o)} : out std_logic`));
+
+        let code = `-- Auto-generated by LogicCraft Digital Sandbox\n`;
+        code += `library IEEE;\nuse IEEE.STD_LOGIC_1164.ALL;\n\n`;
+        code += `entity logiccraft_circuit is\n`;
+        if (portLines.length) {
+          code += `  port (\n${portLines.join(';\n')}\n  );\n`;
+        }
+        code += `end logiccraft_circuit;\n\n`;
+        code += `architecture rtl of logiccraft_circuit is\n`;
+
+        if (gates.length) {
+          code += `  signal ${gates.map(g => nodeSignalName(g)).join(', ')} : std_logic;\n`;
+        }
+        code += `begin\n`;
+
+        const srcExpr = (nodeId, pinIdx) => {
+          const w = state.wires.find(x => x.toNodeId === nodeId && x.toPinIndex === pinIdx);
+          if (!w) return `'0'`;
+          const src = state.nodes.find(n => n.id === w.fromNodeId);
+          return src ? nodeSignalName(src) : `'0'`;
+        };
+
+        gates.forEach(g => {
+          const s = nodeSignalName(g);
+          const op = COMPONENT_DEFS[g.type].vhdlOp;
+          const inCount = getNodeInputCount(g);
+          if (g.type === 'NOT') {
+            code += `  ${s} <= not ${srcExpr(g.id, 0)};\n`;
+          } else {
+            const terms = [];
+            for (let i = 0; i < inCount; i++) terms.push(srcExpr(g.id, i));
+            code += `  ${s} <= ${terms.join(` ${op} `)};\n`;
+          }
+        });
+
+        outputs.forEach(o => {
+          code += `  ${nodeSignalName(o)} <= ${srcExpr(o.id, 0)};\n`;
+        });
+
+        code += `end rtl;\n`;
+        return code;
+      }
+
+      function updateVhdlTab() {
+        document.getElementById('vhdlOutput').textContent = generateVhdl();
+      }
+
+      document.getElementById('btnCopyVhdl').onclick = () => {
+        const text = generateVhdl();
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand('copy');
+        document.body.removeChild(ta);
+        toast('VHDL copied to clipboard');
+      };
+
+      document.getElementById('btnDownloadVhdl').onclick = () => {
+        const blob = new Blob([generateVhdl()], { type: 'text/plain' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = 'logiccraft_circuit.vhd';
+        a.click();
+        URL.revokeObjectURL(url);
+        toast('Downloaded logiccraft_circuit.vhd');
+      };
+
+      // =====================================================================
+      //  AI FAULT LAB (Mystery Fault Mode + Deterministic Grader)
+      // =====================================================================
+      function populateDiagNodes() {
+        const sel = document.getElementById('diagNode');
+        sel.innerHTML = state.nodes
+          .filter(n => COMPONENT_DEFS[n.type].cat === 'gates' || n.type === 'OUTPUT')
+          .map(n => `<option value="${n.id}">${n.label} (${n.type})</option>`)
+          .join('');
+      }
+
+      function injectMysteryFault() {
+        const candidates = state.nodes.filter(n => COMPONENT_DEFS[n.type].cat === 'gates');
+        if (!candidates.length) {
+          toast('Add at least one logic gate first');
+          return;
+        }
+        state.nodes.forEach(n => { n.fault = 'none'; });
+        const pick = candidates[Math.floor(Math.random() * candidates.length)];
+        const types = ['sa0', 'sa1', 'inv', 'delay'];
+        const fType = types[Math.floor(Math.random() * types.length)];
+        pick.fault = fType;
+
+        state.mysteryMode = true;
+        state.revealed = false;
+        state.mysteryFault = { nodeId: pick.id, type: fType };
+
+        document.getElementById('mysteryBrief').innerHTML =
+          `<strong style="color:var(--amber)">Mystery Fault Injected!</strong> Compare the <strong>Golden vs. Faulty</strong> truth table or waveform to find which gate is faulty and how it failed.`;
+        document.getElementById('diagResult').style.display = 'none';
+        document.getElementById('aiExplanationBox').style.display = 'none';
+        switchTab('tabFaultLab');
+        refreshAll();
+        toast('Mystery Fault injected!');
+      }
+
+      document.getElementById('btnInjectMystery').onclick = injectMysteryFault;
+      document.getElementById('btnMysteryToggle').onclick = injectMysteryFault;
+
+      document.getElementById('btnRevealMystery').onclick = () => {
+        if (!state.mysteryFault) return;
+        state.revealed = true;
+        const n = state.nodes.find(x => x.id === state.mysteryFault.nodeId);
+        document.getElementById('aiExplanationBox').style.display = 'block';
+        document.getElementById('aiExplanationText').textContent =
+          `The hidden defect was ${FAULT_LABELS[state.mysteryFault.type]} on gate "${n?.label || state.mysteryFault.nodeId}". The node and connected wires are now highlighted in red on the canvas.`;
+        refreshAll();
+      };
+
+      document.getElementById('btnCheckDiag').onclick = () => {
+        if (!state.mysteryFault) {
+          toast('Click "Inject Random Fault" first');
+          return;
+        }
+        const gNode = document.getElementById('diagNode').value;
+        const gType = document.getElementById('diagType').value;
+        const resEl = document.getElementById('diagResult');
+        resEl.style.display = 'block';
+
+        const nodeOk = gNode === state.mysteryFault.nodeId;
+        const typeOk = gType === state.mysteryFault.type;
+        const actualNode = state.nodes.find(x => x.id === state.mysteryFault.nodeId);
+
+        if (nodeOk && typeOk) {
+          state.revealed = true;
+          resEl.style.background = 'rgba(16,185,129,0.16)';
+          resEl.style.border = '1px solid rgba(16,185,129,0.5)';
+          resEl.style.color = '#6ee7b7';
+          resEl.textContent = `PASS! Exact match: ${actualNode?.label} has fault ${FAULT_LABELS[state.mysteryFault.type]}.`;
+          document.getElementById('aiExplanationBox').style.display = 'block';
+          document.getElementById('aiExplanationText').textContent =
+            `Verified deterministically: forcing ${FAULT_LABELS[state.mysteryFault.type]} on "${actualNode?.label}" reproduces every mismatch observed in the truth table and waveform.`;
+        } else {
+          resEl.style.background = 'rgba(239,68,68,0.14)';
+          resEl.style.border = '1px solid rgba(239,68,68,0.45)';
+          resEl.style.color = '#fca5a5';
+          resEl.textContent = nodeOk
+            ? 'Close! You found the right gate, but the fault type is wrong.'
+            : 'Mismatch. Check which output diverges in the truth table and trace back to its driving gate.';
+        }
+        refreshAll();
+      };
+
+      // =====================================================================
+      //  PRESETS
+      // =====================================================================
+      function loadPreset(name) {
+        state.nodes = [];
+        state.wires = [];
+        state.nextId = 1;
+        state.selectedNodeId = null;
+        state.selectedWireId = null;
+        state.mysteryMode = false;
+        state.mysteryFault = null;
+        state.revealed = false;
+        state.zoom = 1;
+        state.panX = 30;
+        state.panY = 30;
+
+        if (name === 'full_adder') {
+          const a = addNode('INPUT', 20, 60, 'A', 1);
+          const b = addNode('INPUT', 20, 180, 'B', 1);
+          const cin = addNode('INPUT', 20, 300, 'CIN', 0);
+          const x1 = addNode('XOR', 200, 80, 'XOR1');
+          const x2 = addNode('XOR', 380, 140, 'XOR_SUM');
+          const a1 = addNode('AND', 200, 220, 'AND1');
+          const a2 = addNode('AND', 200, 320, 'AND2');
+          const or1 = addNode('OR', 380, 260, 'OR_COUT');
+          const s = addNode('OUTPUT', 560, 140, 'SUM');
+          const cout = addNode('OUTPUT', 560, 260, 'COUT');
+          addWire(a.id, x1.id, 0);
+          addWire(b.id, x1.id, 1);
+          addWire(x1.id, x2.id, 0);
+          addWire(cin.id, x2.id, 1);
+          addWire(a.id, a1.id, 0);
+          addWire(b.id, a1.id, 1);
+          addWire(x1.id, a2.id, 0);
+          addWire(cin.id, a2.id, 1);
+          addWire(a1.id, or1.id, 0);
+          addWire(a2.id, or1.id, 1);
+          addWire(x2.id, s.id, 0);
+          addWire(or1.id, cout.id, 0);
+        } else if (name === 'sop_hazard') {
+          const a = addNode('INPUT', 40, 80, 'A', 1);
+          const b = addNode('INPUT', 40, 200, 'B', 1);
+          const c = addNode('INPUT', 40, 320, 'C', 1);
+          const nb = addNode('NOT', 180, 260, 'B_INV');
+          const t1 = addNode('AND', 320, 100, 'T1');
+          const t2 = addNode('AND', 320, 280, 'T2');
+          const or = addNode('OR', 480, 180, 'Y_OR');
+          const y = addNode('OUTPUT', 640, 180, 'Y');
+          addWire(a.id, t1.id, 0);
+          addWire(b.id, t1.id, 1);
+          addWire(b.id, nb.id, 0);
+          addWire(nb.id, t2.id, 0);
+          addWire(c.id, t2.id, 1);
+          addWire(t1.id, or.id, 0);
+          addWire(t2.id, or.id, 1);
+          addWire(or.id, y.id, 0);
+          or.fault = 'delay';
+        } else if (name === 'parity_4') {
+          const d0 = addNode('INPUT', 40, 40, 'D0', 1);
+          const d1 = addNode('INPUT', 40, 140, 'D1', 0);
+          const d2 = addNode('INPUT', 40, 240, 'D2', 1);
+          const d3 = addNode('INPUT', 40, 340, 'D3', 1);
+          const p = addNode('XOR', 280, 150, 'PARITY_4', 0, 4);
+          const n = addNode('NOT', 440, 260, 'ODD_INV');
+          const outEven = addNode('OUTPUT', 600, 150, 'ODD');
+          const outOdd = addNode('OUTPUT', 600, 260, 'EVEN');
+          addWire(d0.id, p.id, 0);
+          addWire(d1.id, p.id, 1);
+          addWire(d2.id, p.id, 2);
+          addWire(d3.id, p.id, 3);
+          addWire(p.id, outEven.id, 0);
+          addWire(p.id, n.id, 0);
+          addWire(n.id, outOdd.id, 0);
+        }
+        applyViewportTransform();
+        refreshAll();
+      }
+
+      // =====================================================================
+      //  TABS & TOOLBAR HANDLERS
+      // =====================================================================
+      function switchTab(tabId) {
+        document.querySelectorAll('.tab-btn').forEach(b => b.classList.toggle('active', b.dataset.tab === tabId));
+        document.querySelectorAll('.tab-content').forEach(c => c.classList.toggle('active', c.id === tabId));
+        if (tabId === 'tabWaveform') drawWaveform();
+      }
+
+      document.querySelectorAll('.tab-btn').forEach(btn => {
+        btn.addEventListener('click', () => switchTab(btn.dataset.tab));
+      });
+
+      document.getElementById('presetSelect').addEventListener('change', (e) => {
+        if (e.target.value) {
+          loadPreset(e.target.value);
+          toast(`Loaded preset: ${e.target.options[e.target.selectedIndex].text}`);
+          e.target.value = '';
+        }
+      });
+
+      document.getElementById('btnDeleteSelected').onclick = deleteSelected;
+      document.getElementById('btnClearCanvas').onclick = () => {
+        state.nodes = [];
+        state.wires = [];
+        state.selectedNodeId = null;
+        state.selectedWireId = null;
+        state.mysteryFault = null;
+        state.mysteryMode = false;
+        refreshAll();
+        toast('Canvas cleared');
+      };
+
+      document.getElementById('chkHazardPulse')?.addEventListener('change', drawWaveform);
+
+      function refreshAll() {
+        renderCanvas();
+        updateAnalytics();
+        drawWaveform();
+        updateVhdlTab();
+        populateDiagNodes();
+        updateSelectedInspector();
+      }
+
+      window.addEventListener('resize', () => {
+        renderCanvas();
+        drawWaveform();
+      });
+
+      // Clock auto-pulse (1.2s)
+      state.clockTimer = setInterval(() => {
+        const clocks = state.nodes.filter(n => n.type === 'CLOCK' && n.clockOn);
+        if (clocks.length) {
+          clocks.forEach(c => { c.value = c.value ? 0 : 1; });
+          refreshAll();
+        }
+      }, 1200);
+
+      // Boot
+      buildPalette();
+      loadPreset('full_adder');
+    })();
+  </script>
+</body>
+</html>
